@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/lighttiger2505/liary/internal"
 	"github.com/urfave/cli"
@@ -76,7 +77,7 @@ func AppendAction(c *cli.Context) error {
 
 	appendVal, err := internal.GetAppendValue(c.Args())
 	if err != nil {
-		return fmt.Errorf("Failed get append value %s", err)
+		return fmt.Errorf("failed get append value %s", err)
 	}
 
 	code := c.Bool("code")
@@ -93,27 +94,15 @@ func AppendAction(c *cli.Context) error {
 }
 
 func appendText(path string, val string, numLineBefore, numLineAfter int) error {
-	// Make diary file
-	err := internal.MakeFile(path)
-	if err != nil {
-		return err
-	}
-
-	// Open diary file
-	file, err := os.OpenFile(path, os.O_WRONLY|os.O_APPEND, 0644)
-	if err != nil {
-		return fmt.Errorf("Failed append diary. %s", err.Error())
-	}
-	defer file.Close()
-
-	// Append content
-	appendBlackLine(file, numLineBefore)
-	fmt.Fprintln(file, val)
-	appendBlackLine(file, numLineAfter)
-
-	return nil
+	content := blankLines(numLineBefore) + val + "\n" + blankLines(numLineAfter)
+	return appendToFile(path, content)
 }
 func appendCodeBlock(path string, val string, numLineBefore, numLineAfter int, lang string) error {
+	content := blankLines(numLineBefore) + "```" + lang + "\n" + val + "\n```" + blankLines(numLineAfter)
+	return appendToFile(path, content)
+}
+
+func appendToFile(path string, content string) error {
 	// Make diary file
 	err := internal.MakeFile(path)
 	if err != nil {
@@ -123,23 +112,17 @@ func appendCodeBlock(path string, val string, numLineBefore, numLineAfter int, l
 	// Open diary file
 	file, err := os.OpenFile(path, os.O_WRONLY|os.O_APPEND, 0644)
 	if err != nil {
-		return fmt.Errorf("Failed append diary. %s", err.Error())
+		return fmt.Errorf("failed append diary. %s", err.Error())
 	}
-	defer file.Close()
 
 	// Append content
-	appendBlackLine(file, numLineBefore)
-	fmt.Fprintf(file, "```%s", lang)
-	fmt.Fprintln(file, "")
-	fmt.Fprintln(file, val)
-	fmt.Fprintf(file, "```")
-	appendBlackLine(file, numLineAfter)
-
-	return nil
+	if _, err := file.WriteString(content); err != nil {
+		_ = file.Close()
+		return fmt.Errorf("failed append diary. %s", err.Error())
+	}
+	return file.Close()
 }
 
-func appendBlackLine(file *os.File, num int) {
-	for i := 0; i < num; i++ {
-		fmt.Fprintln(file, "")
-	}
+func blankLines(num int) string {
+	return strings.Repeat("\n", num)
 }
