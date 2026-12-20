@@ -91,13 +91,13 @@ func toReflectValue(i interface{}) (reflect.Value, error) {
 		v = reflect.ValueOf(i)
 	}
 	switch v.Kind() {
-	case reflect.Ptr:
+	case reflect.Pointer:
 		// ポインタ以外になるまで reflect.Indirect する
 		return toReflectValue(reflect.Indirect(v))
 	case reflect.Struct:
 		return v, nil
 	default:
-		return v, errors.New("Not a struct")
+		return v, errors.New("not a struct")
 	}
 }
 
