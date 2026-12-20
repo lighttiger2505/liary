@@ -8,12 +8,12 @@ import (
 	"runtime"
 	"strings"
 
-	"golang.org/x/crypto/ssh/terminal"
+	"golang.org/x/term"
 )
 
 func GetAppendValue(args []string) (string, error) {
 	var val string
-	if terminal.IsTerminal(0) {
+	if term.IsTerminal(0) {
 		if len(args) > 0 {
 			val = args[0]
 		} else {
@@ -22,7 +22,7 @@ func GetAppendValue(args []string) (string, error) {
 	} else {
 		b, err := io.ReadAll(os.Stdin)
 		if err != nil {
-			return "", fmt.Errorf("Failed make diary file. %s", err.Error())
+			return "", fmt.Errorf("failed make diary file. %s", err.Error())
 		}
 		val = string(b)
 	}
