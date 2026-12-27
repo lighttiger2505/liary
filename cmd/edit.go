@@ -2,6 +2,8 @@ package cmd
 
 import (
 	"fmt"
+	"io"
+	"os"
 	"path/filepath"
 	"strings"
 
@@ -13,7 +15,7 @@ var EditCommand = cli.Command{
 	Name:      "edit",
 	Aliases:   []string{"e"},
 	Usage:     "edit diary",
-	UsageText: "liary mv [command options...] <file suffix>",
+	UsageText: "liary edit [command options...] [file suffix]",
 	Action:    EditAction,
 	Flags: []cli.Flag{
 		cli.StringFlag{
@@ -36,6 +38,10 @@ var EditCommand = cli.Command{
 			Name:  "path, p",
 			Usage: "Print diary file path",
 		},
+		cli.BoolFlag{
+			Name:  "show, s",
+			Usage: "Print diary contents without opening the editor",
+		},
 	},
 }
 
@@ -43,6 +49,13 @@ func EditAction(c *cli.Context) error {
 	cfg, err := internal.GetConfig()
 	if err != nil {
 		return err
+	}
+	return editDiary(c, cfg)
+}
+
+func editDiary(c *cli.Context, cfg *internal.Config) error {
+	if c.Bool("show") && c.Bool("path") {
+		return fmt.Errorf("--show and --path cannot be used together")
 	}
 
 	workspace := cfg.DiaryDir
@@ -69,6 +82,16 @@ func EditAction(c *cli.Context) error {
 			return err
 		}
 		targetPath = p
+	}
+
+	if c.Bool("show") {
+		entry, err := os.Open(targetPath)
+		if err != nil {
+			return err
+		}
+		defer func() { _ = entry.Close() }()
+		_, err = io.Copy(c.App.Writer, entry)
+		return err
 	}
 
 	// Make directory

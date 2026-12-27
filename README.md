@@ -27,6 +27,21 @@ liary -b 1d
 liary -f ~/diary/2018/01/01.md
 ```
 
+### Show a diary entry
+
+Use `liary edit --show` (or `-s`) to print an existing entry without opening
+the editor. A missing entry returns an error without creating a diary file
+or directory.
+
+```sh
+# Print today's entry
+liary edit --show
+
+# Print an entry by date or by file
+liary edit --show --date 2018-02-05
+liary edit -s -f 2018/02/05.md
+```
+
 ### Write diary
 
 ```sh
